@@ -49,6 +49,7 @@ def handle_callback(call):
         return
 
     onaylayan = f"@{call.from_user.username}" if call.from_user.username else str(call.from_user.id)
+    base_text = call.message.html_text if call.message.html_text else call.message.text
 
     if action == "bonus_onay":
         talep["status"] = "approved"
@@ -58,14 +59,20 @@ def handle_callback(call):
                 f"✅ <b>Deneme Bonusu Onaylandı!</b>\n\nKullanıcı adı: <code>{talep['username']}</code>",
                 parse_mode="HTML"
             )
-        except Exception:
-            pass
-        bot.edit_message_text(
-            chat_id=call.message.chat.id,
-            message_id=call.message.message_id,
-            text=call.message.text + f"\n\n🟢 <b>ONAYLANDI</b> ({onaylayan})",
-            parse_mode="HTML"
-        )
+        except Exception as e:
+            print(f"[{datetime.now(istanbul_tz)}] Kullanıcıya onay mesajı hatası: {e}")
+
+        try:
+            bot.edit_message_text(
+                chat_id=call.message.chat.id,
+                message_id=call.message.message_id,
+                text=base_text + f"\n\n🟢 <b>ONAYLANDI</b> ({onaylayan})",
+                parse_mode="HTML",
+                reply_markup=None
+            )
+        except Exception as e:
+            print(f"[{datetime.now(istanbul_tz)}] Mesaj düzenleme hatası: {e}")
+
         bot.answer_callback_query(call.id, "Onaylandı.")
     else:
         talep["status"] = "rejected"
@@ -75,14 +82,20 @@ def handle_callback(call):
                 f"❌ <b>Deneme Bonusu Reddedildi</b>\n\nKullanıcı adı: <code>{talep['username']}</code>",
                 parse_mode="HTML"
             )
-        except Exception:
-            pass
-        bot.edit_message_text(
-            chat_id=call.message.chat.id,
-            message_id=call.message.message_id,
-            text=call.message.text + f"\n\n🔴 <b>REDDEDİLDİ</b> ({onaylayan})",
-            parse_mode="HTML"
-        )
+        except Exception as e:
+            print(f"[{datetime.now(istanbul_tz)}] Kullanıcıya ret mesajı hatası: {e}")
+
+        try:
+            bot.edit_message_text(
+                chat_id=call.message.chat.id,
+                message_id=call.message.message_id,
+                text=base_text + f"\n\n🔴 <b>REDDEDİLDİ</b> ({onaylayan})",
+                parse_mode="HTML",
+                reply_markup=None
+            )
+        except Exception as e:
+            print(f"[{datetime.now(istanbul_tz)}] Mesaj düzenleme hatası: {e}")
+
         bot.answer_callback_query(call.id, "Reddedildi.")
 
 @bot.message_handler(func=lambda message: message.chat.type == "private" and message.text and not message.text.startswith("/"))
@@ -95,7 +108,7 @@ def handle_username(message):
         bot.send_message(user_id, "🎁 Deneme bonusu için site kullanıcı adını yazıp gönder.")
         return
 
-    bekleyen_kullanicilar.remove(user_id)
+    bekleyen_kullanicilar.discard(user_id)
     talep_sayaci += 1
     talep_id = talep_sayaci
     site_username = message.text.strip()
@@ -114,14 +127,27 @@ def handle_username(message):
         f"• Telegram: {tg_handle}\n"
         f"• Saat: {datetime.now(istanbul_tz).strftime('%H:%M')}"
     )
-    bot.send_message(ONAY_GRUP_ID, grup_msg, parse_mode="HTML", reply_markup=get_admin_keyboard(talep_id))
+
+    try:
+        bot.send_message(
+            ONAY_GRUP_ID,
+            grup_msg,
+            parse_mode="HTML",
+            reply_markup=get_admin_keyboard(talep_id)
+        )
+    except Exception as e:
+        talepler[talep_id]["status"] = "failed"
+        print(f"[{datetime.now(istanbul_tz)}] Grup gönderim hatası: {e}")
+        bot.send_message(user_id, "⚠️ Talep şu an iletilemedi, lütfen birazdan tekrar dene.")
+        return
+
     bot.send_message(user_id, "⏳ Talebin alındı, onaylanınca buradan haber verilecek.")
 
 if __name__ == "__main__":
     print("Bonus botu başlatıldı...")
     while True:
         try:
-            bot.infinity_polling(timeout=10, long_polling_timeout=10, skip_pending=True)
+            bot.infinity_polling(timeout=25, long_polling_timeout=25, skip_pending=True)
         except Exception as e:
             print(f"[{datetime.now(istanbul_tz)}] Polling hatası: {e}")
             time.sleep(5)
