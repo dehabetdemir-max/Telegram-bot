@@ -7,7 +7,7 @@ from telebot import types
 
 # Token, Kanal ve Yetki Bilgileri
 TOKEN = "9140298847:AAFYAlXNATZqZfKKm3q_mhGu5LZcRFwaGq0"
-BOT_USERNAME = "BotKullaniciAdin"  # '@' olmadan yaz
+BOT_USERNAME = "DehaBetPaylasimBot"  
 CHANNEL_NAME = "@dehabetresmikanal"
 GUNCEL_LINK = "https://dehabetaffilate.com/redirect?referralCode=Telegram"
 
