@@ -6,7 +6,7 @@ from telebot import types
 
 BONUS_TOKEN = "9025516672:AAE4kjrxHXukVHjwjENHtwIMhRKE8BwhmjE"
 ONAY_GRUP_ID = -5535314905
-ONAY_YETKILILERI = {9105577236, 8026436344}
+ONAY_YETKILILERI = {9105577236, 8026436344, 8955500643}
 
 istanbul_tz = pytz.timezone("Europe/Istanbul")
 bot = telebot.TeleBot(BONUS_TOKEN)
