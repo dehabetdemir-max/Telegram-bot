@@ -4,7 +4,7 @@ from datetime import datetime
 import pytz
 import telebot
 
-TOKEN = "9140298847:AAHnbdhgpwyAHa0dA_JwKT8f0JjyU9ivPBc"
+TOKEN = "9140298847:AAHHeBfroGRSOER-WSiHHHSxeFj2XaYm7Jc"
 BONUS_BOT_USERNAME = "dehabetbonusbot"
 CHANNEL_NAME = "@dehabetresmikanal"
 GUNCEL_LINK = "https://www.dehabet400.com"
