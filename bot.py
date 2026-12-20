@@ -7,7 +7,7 @@ import telebot
 TOKEN = "9140298847:AAEDPqc_OOMb7EUxoi_gt6UTkiL847Uhk0w"
 BONUS_BOT_USERNAME = "dehabetbonusbot"
 CHANNEL_NAME = "@dehabetresmikanal"
-GUNCEL_LINK = "https://dehabetaffilate.com/redirect?referralCode=Telegram"
+GUNCEL_LINK = "https://dehabet400.com"
 
 ADMIN_IDS = {8955500643}
 
