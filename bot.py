@@ -4,7 +4,7 @@ from datetime import datetime
 import pytz
 import telebot
 
-TOKEN = "9140298847:AAEDPqc_OOMb7EUxoi_gt6UTkiL847Uhk0w"
+TOKEN = "9140298847:AAHnbdhgpwyAHa0dA_JwKT8f0JjyU9ivPBc"
 BONUS_BOT_USERNAME = "dehabetbonusbot"
 CHANNEL_NAME = "@dehabetresmikanal"
 GUNCEL_LINK = "https://www.dehabet400.com"
@@ -85,7 +85,7 @@ if __name__ == "__main__":
     print("Paylaşım botu başlatıldı...")
     while True:
         try:
-            bot.infinity_polling(timeout=20, long_polling_timeout=20, skip_pending=True)
+            bot.infinity_polling(timeout=10, long_polling_timeout=10, skip_pending=True)
         except Exception as e:
             print(f"[{datetime.now(istanbul_tz)}] Polling hatası: {e}")
             time.sleep(5)
