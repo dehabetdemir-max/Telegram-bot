@@ -7,7 +7,7 @@ import telebot
 TOKEN = "9140298847:AAEDPqc_OOMb7EUxoi_gt6UTkiL847Uhk0w"
 BONUS_BOT_USERNAME = "dehabetbonusbot"
 CHANNEL_NAME = "@dehabetresmikanal"
-GUNCEL_LINK = "https://dehabet400.com"
+GUNCEL_LINK = "https://www.dehabet400.com"
 
 ADMIN_IDS = {8955500643}
 
@@ -85,7 +85,7 @@ if __name__ == "__main__":
     print("Paylaşım botu başlatıldı...")
     while True:
         try:
-            bot.infinity_polling(timeout=10, long_polling_timeout=10, skip_pending=True)
+            bot.infinity_polling(timeout=20, long_polling_timeout=20, skip_pending=True)
         except Exception as e:
             print(f"[{datetime.now(istanbul_tz)}] Polling hatası: {e}")
             time.sleep(5)
