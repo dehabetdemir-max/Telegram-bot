@@ -46,29 +46,29 @@ def send_bonus_prompt(message):
     if durum["status"] == "pending":
         bot.send_message(
             message.chat.id,
-            "⏳ Zaten bekleyen bir deneme bonusu talebin var. Sonuçlanmadan yeni talep açamazsın."
+            "⏳ Zaten bekleyen bir deneme bonusu talebiniz var. Sonuçlanmadan yeni talep açamazsınız."
         )
         return
 
     if durum["status"] == "approved":
         bot.send_message(
             message.chat.id,
-            "✅ Deneme bonusun zaten onaylandı. Tekrar talep oluşturamazsın."
+            "✅ Deneme bonusunuz zaten onaylandı. Tekrar talep oluşturamazsınız."
         )
         return
 
     if durum["status"] == "rejected" and durum["red_sayisi"] > MAX_RED_HAKKI:
         bot.send_message(
             message.chat.id,
-            "❌ Son talep hakkını da kullandın, yeni deneme bonusu talebi açamazsın."
+            "❌ Son talep hakkını da kullandınız, yeni deneme bonusu talebi açamazsınız."
         )
         return
 
     bekleyen_kullanicilar.add(user_id)
-    ek_not = "\n<i>Not: Daha önce reddedilen talebin için son hakkını kullanıyorsun.</i>" if durum["red_sayisi"] == MAX_RED_HAKKI else ""
+    ek_not = "\n<i>Not: Daha önce reddedilen talebin için son hakkını kullanıyorsunuz.</i>" if durum["red_sayisi"] == MAX_RED_HAKKI else ""
     bot.send_message(
         message.chat.id,
-        f"🎁 <b>Deneme Bonusu Talebi</b>\n\nLütfen siteye kayıtlı <b>kullanıcı adını</b> yazıp gönder.{ek_not}",
+        f"🎁 <b>Deneme Bonusu Talebi</b>\n\nLütfen siteye kayıtlı <b>kullanıcı adını</b> yazıp gönderin.{ek_not}",
         parse_mode="HTML"
     )
 
@@ -94,7 +94,7 @@ def handle_callback(call):
     talep = talepler.get(talep_id)
 
     if not talep or talep["status"] != "pending":
-        bot.answer_callback_query(call.id, "Bu talep zaten işlendi veya red nedeni bekleniyor.", show_alert=True)
+        bot.answer_callback_query(call.id, "Bu talebiniz zaten işlendi ve işlem sonucunu bekleniyorsunuz.", show_alert=True)
         return
 
     onaylayan = f"@{call.from_user.username}" if call.from_user.username else str(admin_id)
@@ -183,7 +183,7 @@ def handle_reject_reason(message):
 
     kalan_hak = max(0, (MAX_RED_HAKKI + 1) - durum["red_sayisi"])
     hak_metni = (
-        "\n\n🔁 <b>1 kez daha talep oluşturma hakkın var.</b> /bonus yazarak tekrar deneyebilirsin."
+        "\n\n🔁 <b>1 kez daha talep oluşturma hakkınız var.</b> /bonus yazarak tekrar deneyebilirsiniz."
         if kalan_hak > 0
         else "\n\n⛔ Tekrar talep hakkın kalmadı."
     )
@@ -223,20 +223,20 @@ def handle_username(message):
     durum = get_user_status(user_id)
 
     if durum["status"] == "pending":
-        bot.send_message(user_id, "⏳ Zaten bekleyen bir talebin var, sonuçlanmasını bekle.")
+        bot.send_message(user_id, "⏳ Zaten bekleyen bir talebiniz var, sonuçlanmasını bekleyin.")
         return
 
     if durum["status"] == "approved":
-        bot.send_message(user_id, "✅ Deneme bonusun zaten onaylandı, tekrar talep açamazsın.")
+        bot.send_message(user_id, "✅ Deneme bonusunuz zaten onaylandı, tekrar talep açamazsınız.")
         return
 
     if durum["status"] == "rejected" and durum["red_sayisi"] > MAX_RED_HAKKI:
-        bot.send_message(user_id, "❌ Tekrar talep hakkın kalmadı, yeni talep açamazsın.")
+        bot.send_message(user_id, "❌ Tekrar talep hakkınız kalmadı, yeni talep açamazsınız.")
         return
 
     if user_id not in bekleyen_kullanicilar:
         bekleyen_kullanicilar.add(user_id)
-        bot.send_message(user_id, "🎁 Deneme bonusu için site kullanıcı adını yazıp gönder.")
+        bot.send_message(user_id, "🎁 Deneme bonusunuz için site kullanıcı adınızı yazıp gönderin.")
         return
 
     bekleyen_kullanicilar.discard(user_id)
@@ -275,10 +275,10 @@ def handle_username(message):
         talepler[talep_id]["status"] = "failed"
         durum["status"] = "rejected" if durum["red_sayisi"] > 0 else None
         print(f"[{datetime.now(istanbul_tz)}] Grup gönderim hatası: {e}")
-        bot.send_message(user_id, "⚠️ Talep şu an iletilemedi, lütfen birazdan tekrar dene.")
+        bot.send_message(user_id, "⚠️ Talep şu an iletilemedi, lütfen birazdan tekrar deneyin.")
         return
 
-    bot.send_message(user_id, "⏳ Talebin alındı, onaylanınca buradan haber verilecek.")
+    bot.send_message(user_id, "⏳ Talebiniz alındı, onaylanınca buradan mesaj alacaksınız.")
 
 if __name__ == "__main__":
     print("Bonus botu başlatıldı...")
