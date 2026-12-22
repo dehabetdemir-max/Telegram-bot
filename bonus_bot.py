@@ -7,6 +7,7 @@ from telebot import types
 BONUS_TOKEN = "9025516672:AAGMTbh4htOWWK4vKHh6_dr-yFAAMD0-fvw"
 ONAY_GRUP_ID = -5535314905
 ONAY_YETKILILERI = {9105577236, 8026436344, 8955500643, 8399617180, 9192911203}
+MAX_RED_HAKKI = 1  # Reddedildikten sonra 1 kere daha (toplamda en fazla 2 deneme)
 
 istanbul_tz = pytz.timezone("Europe/Istanbul")
 bot = telebot.TeleBot(BONUS_TOKEN)
@@ -14,6 +15,12 @@ bot = telebot.TeleBot(BONUS_TOKEN)
 bekleyen_kullanicilar = set()
 talepler = {}
 talep_sayaci = 0
+
+# user_id -> {"status": "pending" | "approved" | "rejected", "red_sayisi": int, "son_talep_id": int}
+kullanici_durumlari = {}
+
+# yetkili_id -> {"talep_id": int, "chat_id": int, "message_id": int}
+red_nedeni_bekleyenler = {}
 
 def get_admin_keyboard(talep_id):
     kb = types.InlineKeyboardMarkup()
@@ -23,20 +30,62 @@ def get_admin_keyboard(talep_id):
     )
     return kb
 
+def get_user_status(user_id):
+    return kullanici_durumlari.setdefault(
+        user_id, {"status": None, "red_sayisi": 0, "son_talep_id": None}
+    )
+
 @bot.message_handler(commands=["start", "bonus"])
 def send_bonus_prompt(message):
     if message.chat.type != "private":
         return
-    bekleyen_kullanicilar.add(message.from_user.id)
+
+    user_id = message.from_user.id
+    durum = get_user_status(user_id)
+
+    if durum["status"] == "pending":
+        bot.send_message(
+            message.chat.id,
+            "⏳ Zaten bekleyen bir deneme bonusu talebin var. Sonuçlanmadan yeni talep açamazsın."
+        )
+        return
+
+    if durum["status"] == "approved":
+        bot.send_message(
+            message.chat.id,
+            "✅ Deneme bonusun zaten onaylandı. Tekrar talep oluşturamazsın."
+        )
+        return
+
+    if durum["status"] == "rejected" and durum["red_sayisi"] > MAX_RED_HAKKI:
+        bot.send_message(
+            message.chat.id,
+            "❌ Son talep hakkını da kullandın, yeni deneme bonusu talebi açamazsın."
+        )
+        return
+
+    bekleyen_kullanicilar.add(user_id)
+    ek_not = "\n<i>Not: Daha önce reddedilen talebin için son hakkını kullanıyorsun.</i>" if durum["red_sayisi"] == MAX_RED_HAKKI else ""
     bot.send_message(
         message.chat.id,
-        "🎁 <b>Deneme Bonusu Talebi</b>\n\nLütfen siteye kayıtlı <b>kullanıcı adını</b> yazıp gönder.",
+        f"🎁 <b>Deneme Bonusu Talebi</b>\n\nLütfen siteye kayıtlı <b>kullanıcı adını</b> yazıp gönder.{ek_not}",
         parse_mode="HTML"
     )
 
+@bot.message_handler(commands=["iptal"])
+def cancel_reject_reason(message):
+    admin_id = message.from_user.id
+    if admin_id in red_nedeni_bekleyenler:
+        bekleyen = red_nedeni_bekleyenler.pop(admin_id)
+        talep = talepler.get(bekleyen["talep_id"])
+        if talep and talep["status"] == "red_nedeni_bekleniyor":
+            talep["status"] = "pending"
+        bot.reply_to(message, "↩️ Red nedeni girişi iptal edildi, talep tekrar beklemeye alındı.")
+
 @bot.callback_query_handler(func=lambda call: call.data.startswith(("bonus_onay:", "bonus_red:")))
 def handle_callback(call):
-    if call.from_user.id not in ONAY_YETKILILERI:
+    admin_id = call.from_user.id
+    if admin_id not in ONAY_YETKILILERI:
         bot.answer_callback_query(call.id, "Bu işlem için yetkin yok.", show_alert=True)
         return
 
@@ -45,14 +94,17 @@ def handle_callback(call):
     talep = talepler.get(talep_id)
 
     if not talep or talep["status"] != "pending":
-        bot.answer_callback_query(call.id, "Bu talep zaten işlendi.", show_alert=True)
+        bot.answer_callback_query(call.id, "Bu talep zaten işlendi veya red nedeni bekleniyor.", show_alert=True)
         return
 
-    onaylayan = f"@{call.from_user.username}" if call.from_user.username else str(call.from_user.id)
+    onaylayan = f"@{call.from_user.username}" if call.from_user.username else str(admin_id)
     base_text = call.message.html_text if call.message.html_text else call.message.text
 
     if action == "bonus_onay":
         talep["status"] = "approved"
+        durum = get_user_status(talep["user_id"])
+        durum["status"] = "approved"
+
         try:
             bot.send_message(
                 talep["user_id"],
@@ -75,33 +127,112 @@ def handle_callback(call):
 
         bot.answer_callback_query(call.id, "Onaylandı.")
     else:
-        talep["status"] = "rejected"
-        try:
-            bot.send_message(
-                talep["user_id"],
-                f"❌ <b>Deneme Bonusu Reddedildi</b>\n\nKullanıcı adı: <code>{talep['username']}</code>",
-                parse_mode="HTML"
-            )
-        except Exception as e:
-            print(f"[{datetime.now(istanbul_tz)}] Kullanıcıya ret mesajı hatası: {e}")
+        talep["status"] = "red_nedeni_bekleniyor"
+        talep["red_eden_id"] = admin_id
+        red_nedeni_bekleyenler[admin_id] = {
+            "talep_id": talep_id,
+            "chat_id": call.message.chat.id,
+            "message_id": call.message.message_id,
+            "base_text": base_text,
+            "onaylayan": onaylayan
+        }
 
         try:
-            bot.edit_message_text(
+            bot.edit_message_reply_markup(
                 chat_id=call.message.chat.id,
                 message_id=call.message.message_id,
-                text=base_text + f"\n\n🔴 <b>REDDEDİLDİ</b> ({onaylayan})",
-                parse_mode="HTML",
                 reply_markup=None
             )
-        except Exception as e:
-            print(f"[{datetime.now(istanbul_tz)}] Mesaj düzenleme hatası: {e}")
+        except Exception:
+            pass
 
-        bot.answer_callback_query(call.id, "Reddedildi.")
+        bot.send_message(
+            call.message.chat.id,
+            f"✍️ {onaylayan}, <b>#{talep_id}</b> nolu talep için <b>red nedenini</b> yaz (iptal için /iptal).",
+            parse_mode="HTML"
+        )
+        bot.answer_callback_query(call.id, "Red nedenini yaz.")
+
+@bot.message_handler(func=lambda message: message.from_user.id in red_nedeni_bekleyenler and message.text and not message.text.startswith("/"))
+def handle_reject_reason(message):
+    admin_id = message.from_user.id
+    bekleyen = red_nedeni_bekleyenler.get(admin_id)
+    if not bekleyen:
+        return
+
+    # Yetkili onay grubundan ya da özelden yazabilir; grup dışındaysa ve başka gruba yazıyorsa atla
+    if message.chat.type != "private" and message.chat.id != bekleyen["chat_id"]:
+        return
+
+    red_nedeni = message.text.strip()
+    if not red_nedeni:
+        bot.reply_to(message, "⚠️ Lütfen geçerli bir red nedeni yaz.")
+        return
+
+    red_nedeni_bekleyenler.pop(admin_id, None)
+    talep = talepler.get(bekleyen["talep_id"])
+    if not talep:
+        return
+
+    talep["status"] = "rejected"
+    talep["red_nedeni"] = red_nedeni
+
+    durum = get_user_status(talep["user_id"])
+    durum["status"] = "rejected"
+    durum["red_sayisi"] += 1
+
+    kalan_hak = max(0, (MAX_RED_HAKKI + 1) - durum["red_sayisi"])
+    hak_metni = (
+        "\n\n🔁 <b>1 kez daha talep oluşturma hakkın var.</b> /bonus yazarak tekrar deneyebilirsin."
+        if kalan_hak > 0
+        else "\n\n⛔ Tekrar talep hakkın kalmadı."
+    )
+
+    try:
+        bot.send_message(
+            talep["user_id"],
+            f"❌ <b>Deneme Bonusu Reddedildi</b>\n\n"
+            f"Kullanıcı adı: <code>{talep['username']}</code>\n"
+            f"Red Nedeni: <b>{red_nedeni}</b>{hak_metni}",
+            parse_mode="HTML"
+        )
+    except Exception as e:
+        print(f"[{datetime.now(istanbul_tz)}] Kullanıcıya ret mesajı hatası: {e}")
+
+    try:
+        bot.edit_message_text(
+            chat_id=bekleyen["chat_id"],
+            message_id=bekleyen["message_id"],
+            text=(
+                bekleyen["base_text"]
+                + f"\n\n🔴 <b>REDDEDİLDİ</b> ({bekleyen['onaylayan']})\n"
+                + f"• Sebep: <i>{red_nedeni}</i>"
+            ),
+            parse_mode="HTML",
+            reply_markup=None
+        )
+    except Exception as e:
+        print(f"[{datetime.now(istanbul_tz)}] Grup mesajı güncelleme hatası: {e}")
+
+    bot.reply_to(message, f"✅ #{bekleyen['talep_id']} nolu talep reddedildi ve sebep üyeye iletildi.")
 
 @bot.message_handler(func=lambda message: message.chat.type == "private" and message.text and not message.text.startswith("/"))
 def handle_username(message):
     global talep_sayaci
     user_id = message.from_user.id
+    durum = get_user_status(user_id)
+
+    if durum["status"] == "pending":
+        bot.send_message(user_id, "⏳ Zaten bekleyen bir talebin var, sonuçlanmasını bekle.")
+        return
+
+    if durum["status"] == "approved":
+        bot.send_message(user_id, "✅ Deneme bonusun zaten onaylandı, tekrar talep açamazsın.")
+        return
+
+    if durum["status"] == "rejected" and durum["red_sayisi"] > MAX_RED_HAKKI:
+        bot.send_message(user_id, "❌ Tekrar talep hakkın kalmadı, yeni talep açamazsın.")
+        return
 
     if user_id not in bekleyen_kullanicilar:
         bekleyen_kullanicilar.add(user_id)
@@ -113,18 +244,23 @@ def handle_username(message):
     talep_id = talep_sayaci
     site_username = message.text.strip()
     tg_handle = f"@{message.from_user.username}" if message.from_user.username else f"ID:{user_id}"
+    deneme_no = durum["red_sayisi"] + 1
 
     talepler[talep_id] = {
         "user_id": user_id,
         "username": site_username,
         "tg_user": tg_handle,
+        "deneme_no": deneme_no,
         "status": "pending"
     }
+    durum["status"] = "pending"
+    durum["son_talep_id"] = talep_id
 
     grup_msg = (
         f"🎁 <b>Deneme Bonusu Talebi (#{talep_id})</b>\n"
         f"• Kullanıcı Adı: <code>{site_username}</code>\n"
         f"• Telegram: {tg_handle}\n"
+        f"• Deneme: {deneme_no}. hak\n"
         f"• Saat: {datetime.now(istanbul_tz).strftime('%H:%M')}"
     )
 
@@ -137,6 +273,7 @@ def handle_username(message):
         )
     except Exception as e:
         talepler[talep_id]["status"] = "failed"
+        durum["status"] = "rejected" if durum["red_sayisi"] > 0 else None
         print(f"[{datetime.now(istanbul_tz)}] Grup gönderim hatası: {e}")
         bot.send_message(user_id, "⚠️ Talep şu an iletilemedi, lütfen birazdan tekrar dene.")
         return
