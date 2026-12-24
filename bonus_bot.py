@@ -6,7 +6,7 @@ from telebot import types
 
 BONUS_TOKEN = "9025516672:AAGMTbh4htOWWK4vKHh6_dr-yFAAMD0-fvw"
 ONAY_GRUP_ID = -5535314905
-ONAY_YETKILILERI = {9105577236, 8026436344, 8955500643, 8399617180}
+ONAY_YETKILILERI = {9105577236, 8026436344, 8955500643, 8919943504}
 MAX_RED_HAKKI = 1  # Reddedildikten sonra 1 kere daha (toplamda en fazla 2 deneme)
 
 istanbul_tz = pytz.timezone("Europe/Istanbul")
