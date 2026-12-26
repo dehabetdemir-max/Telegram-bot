@@ -7,7 +7,7 @@ import telebot
 TOKEN = "9140298847:AAHHeBfroGRSOER-WSiHHHSxeFj2XaYm7Jc"
 BONUS_BOT_USERNAME = "dehabetbonusbot"
 CHANNEL_NAME = "@dehabetresmikanal"
-GUNCEL_LINK = "https://www.dehabet401.com"
+GUNCEL_LINK = "https://www.dehabet402.com"
 
 ADMIN_IDS = {8955500643}
 
