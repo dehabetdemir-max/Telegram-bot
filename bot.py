@@ -5,7 +5,6 @@ import pytz
 import telebot
 
 TOKEN = "9140298847:AAHHeBfroGRSOER-WSiHHHSxeFj2XaYm7Jc"
-BONUS_BOT_USERNAME = "dehabetbonusbot"
 CHANNEL_NAME = "@dehabetresmikanal"
 GUNCEL_LINK = "https://www.dehabet402.com"
 
@@ -15,12 +14,10 @@ istanbul_tz = pytz.timezone("Europe/Istanbul")
 bot = telebot.TeleBot(TOKEN)
 
 def get_reply_markup():
-    bonus_url = f"https://t.me/{BONUS_BOT_USERNAME}?start=bonus"
     return {
         "inline_keyboard": [
             [
-                {"text": "DEHABET GİRİŞ", "url": GUNCEL_LINK},
-                {"text": "🎁 DENEME BONUSU", "url": bonus_url}
+                {"text": "DEHABET GİRİŞ", "url": GUNCEL_LINK}
             ]
         ]
     }
@@ -33,7 +30,7 @@ def send_welcome(message):
         return
     bot.reply_to(
         message,
-        "🚀 <b>Paylaşım Botu Hazır!</b>\n\nMetin veya görsel gönder; <b>DEHABET GİRİŞ</b> ve <b>🎁 DENEME BONUSU</b> butonlarıyla kanala paylaşayım.",
+        "🚀 <b>Paylaşım Botu Hazır!</b>\n\nMetin veya görsel gönder; <b>DEHABET GİRİŞ</b> butonuyla kanala paylaşayım.",
         parse_mode="HTML"
     )
 
